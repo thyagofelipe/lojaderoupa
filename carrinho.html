@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Carrinho — V-ibes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --preto: #000000;
+      --branco: #ffffff;
+      --dourado: #D4AF37;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--preto);
+      color: var(--branco);
+      font-family: 'Montserrat', sans-serif;
+      padding-top: 80px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 5%;
+      background-color: var(--preto);
+      position: fixed;
+      width: 100%;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+    }
+
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--dourado);
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      text-align: center;
+      margin-bottom: 2rem;
+      color: var(--dourado);
+    }
+
+    #lista-carrinho {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .item-carrinho {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.2rem;
+      background: #111;
+      border: 1px solid rgba(212, 175, 55, 0.15);
+    }
+
+    .info-item h3 {
+      margin-bottom: 0.5rem;
+    }
+
+    .preco-item {
+      color: var(--dourado);
+      font-weight: 600;
+    }
+
+    .quantidade {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0.5rem 0;
+    }
+
+    .btn-quantidade {
+      background: var(--preto);
+      border: 1px solid var(--dourado);
+      color: var(--branco);
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-remover {
+      background: #ff4444;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      cursor: pointer;
+      border-radius: 2px;
+      margin-top: 10px;
+    }
+
+    .total-final {
+      margin-top: 2rem;
+      text-align: right;
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+
+    .total-valor {
+      color: var(--dourado);
+    }
+
+    .btn-finalizar {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      background: var(--dourado);
+      color: var(--preto);
+      font-weight: bold;
+      font-size: 1.1rem;
+      border: none;
+      margin-top: 1.5rem;
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+
+    .vazio {
+      text-align: center;
+      padding: 3rem;
+      font-size: 1.2rem;
+      color: #aaa;
+    }
+
+    @media (max-width: 600px) {
+      .item-carrinho {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="logo">V-ibes</a>
+  </header>
+
+  <div class="container">
+    <h1>SEU CARRINHO</h1>
+    <div id="lista-carrinho">
+      <!-- Itens serão inseridos aqui pelo JS -->
+    </div>
+    <div class="total-final">Total: <span class="total-valor">R$ 0,00</span></div>
+    <button class="btn-finalizar" onclick="finalizarCompra()">FINALIZAR COMPRA</button>
+  </div>
+
+  <script>
+    function formatarMoeda(valor) {
+      return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function calcularTotal() {
+      const carrinho = JSON.parse(localStorage.getItem('carrinho')) || [];
+      const total = carrinho.reduce((soma, item) => soma + (item.preco * item.quantidade), 0);
+      document.querySelector('.total-valor').textContent = formatarMoeda(total);
+    }
+
+    function renderizarCarrinho() {
+      const carrinho = JSON.parse(localStorage.getItem('carrinho')) || [];
+      const container = document.getElementById('lista-carrinho');
+
+      if (carrinho.length === 0) {
+        container.innerHTML = '<div class="vazio">Seu carrinho está vazio.</div>';
+        document.querySelector('.total-valor').textContent = 'R$ 0,00';
+        return;
+      }
+
+      container.innerHTML = '';
+
+      carrinho.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'item-carrinho';
+        div.innerHTML = `
+          <div class="info-item">
+            <h3>${item.nome}</h3>
+            <div class="preco-item">${formatarMoeda(item.preco)}</div>
+            <div class="quantidade">
+              <button class="btn-quantidade" onclick="alterarQuantidade(${index}, -1)">-</button>
+              <span>${item.quantidade}</span>
+              <button class="btn-quantidade" onclick="alterarQuantidade(${index}, 1)">+</button>
+            </div>
+            <button class="btn-remover" onclick="removerItem(${index})">Remover</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      calcularTotal();
+    }
+
+    function alterarQuantidade(index, mudanca) {
+      let carrinho = JSON.parse(localStorage.getItem('carrinho')) || [];
+      carrinho[index].quantidade += mudanca;
+
+      if (carrinho[index].quantidade <= 0) {
+        carrinho.splice(index, 1);
+      }
+
+      localStorage.setItem('carrinho', JSON.stringify(carrinho));
+      renderizarCarrinho();
+    }
+
+    function removerItem(index) {
+      let carrinho = JSON.parse(localStorage.getItem('carrinho')) || [];
+      carrinho.splice(index, 1);
+      localStorage.setItem('carrinho', JSON.stringify(carrinho));
+      renderizarCarrinho();
+    }
+
+    function finalizarCompra() {
+      const carrinho = JSON.parse(localStorage.getItem('carrinho')) || [];
+      if (carrinho.length === 0) {
+        alert('Seu carrinho está vazio!');
+        return;
+      }
+      alert('Funcionalidade de checkout em desenvolvimento!\nEm breve integraremos WhatsApp ou PagSeguro.');
+      // Aqui você pode redirecionar para WhatsApp ou gateway de pagamento
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderizarCarrinho();
+    });
+  </script>
+
+</body>
+</html>
